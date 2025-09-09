@@ -1,0 +1,89 @@
+version: '3.8'
+
+services:
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    container_name: gost-server
+    ports:
+      - "8443:8443"  # HTTP over mTLS
+      - "8444:8444"  # Shadowsocks over mTLS
+    environment:
+      - GOST_USER=admin
+      - GOST_PASS=secure_password_123
+      - GOST_SS_PASS=shadowsocks_secure_pass
+    volumes:
+      - ./certs:/certs  # Optional: mount certificates
+      - ./logs/server:/var/log/gost
+    restart: unless-stopped
+    networks:
+      - gost-network
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "8443"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  client:
+    build:
+      context: .
+      dockerfile: Dockerfile.client
+    container_name: gost-client
+    ports:
+      - "8080:8080"  # Local HTTP proxy for apps
+    environment:
+      - GOST_SERVER_ADDR=server:8443
+      - GOST_USER=admin
+      - GOST_PASS=secure_password_123
+    depends_on:
+      - server
+    restart: unless-stopped
+    networks:
+      - gost-network
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "8080"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    volumes:
+      - ./logs/client:/var/log/gost
+
+  # Optional: monitoring with prometheus/grafana
+  monitor:
+    image: prom/node-exporter:latest
+    container_name: gost-monitor
+    ports:
+      - "9100:9100"
+    networks:
+      - gost-network
+    restart: unless-stopped
+
+  # Optional: test application
+  test-app:
+    image: curlimages/curl:latest
+    container_name: test-app
+    command: >
+      sh -c "
+      while true; do
+        echo 'Testing proxy connection...';
+        curl -x http://client:8080 -I https://www.google.com;
+        sleep 10;
+      done
+      "
+    depends_on:
+      - client
+    networks:
+      - gost-network
+    restart: unless-stopped
+
+networks:
+  gost-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+
+volumes:
+  certs:
+  logs:

@@ -1,0 +1,66 @@
+services:
+  # Multiplexed TLS server with HTTP proxy
+  - name: mtls-server
+    addr: :8443
+    handler:
+      type: http
+      auth:
+        username: ${GOST_USER}
+        password: ${GOST_PASS}
+      metadata:
+        # Enable proxy protocol if needed for real IP
+        proxyProtocol: 0
+        # Connection settings
+        readTimeout: 30s
+        writeTimeout: 30s
+        idleTimeout: 90s
+    listener:
+      type: mtls  # Multiplexed TLS listener
+      metadata:
+        # TLS certificate (auto-generated if not provided)
+        # certFile: /certs/server.crt
+        # keyFile: /certs/server.key
+        
+        # SMUX multiplexing settings (must match client)
+        mux.version: 2
+        mux.keepaliveDisabled: false
+        mux.keepaliveInterval: 10s
+        mux.keepaliveTimeout: 30s
+        mux.maxFrameSize: 32768
+        mux.maxReceiveBuffer: 4194304
+        mux.maxStreamBuffer: 65536
+        
+        # Connection limits
+        maxConnections: 1000
+        maxConnectionsPerIP: 100
+
+  # Alternative: Shadowsocks over multiplexed TLS for better obfuscation
+  - name: ss-mtls-server
+    addr: :8444
+    handler:
+      type: ss
+      auth:
+        username: chacha20-ietf-poly1305
+        password: ${GOST_SS_PASS}
+    listener:
+      type: mtls
+      metadata:
+        mux.version: 2
+        mux.keepaliveDisabled: false
+        mux.keepaliveInterval: 10s
+        mux.keepaliveTimeout: 30s
+        mux.maxFrameSize: 32768
+        mux.maxReceiveBuffer: 4194304
+        mux.maxStreamBuffer: 65536
+
+# Logging configuration
+log:
+  level: info
+  format: json
+  output: stdout
+  rotation:
+    maxSize: 100
+    maxAge: 7
+    maxBackups: 3
+    localTime: true
+    compress: true

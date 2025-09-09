@@ -1,0 +1,14 @@
+FROM gogost/gost:latest
+
+ENV GOST_SERVER_ADDR="server:8443"
+ENV GOST_AUTH="user:pass"
+ENV LOCAL_PROXY_PORT="8080"
+
+COPY client-config.yml /etc/gost/config.yml
+COPY entrypoint-client.sh /entrypoint.sh
+
+RUN chmod +x /entrypoint.sh
+
+EXPOSE 8080
+
+ENTRYPOINT ["/entrypoint.sh"]

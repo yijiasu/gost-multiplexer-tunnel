@@ -1,0 +1,13 @@
+FROM gogost/gost:latest
+
+ENV GOST_AUTH="user:pass"
+ENV GOST_LISTEN_PORT="8443"
+
+COPY server-config.yml /etc/gost/config.yml
+COPY entrypoint-server.sh /entrypoint.sh
+
+RUN chmod +x /entrypoint.sh
+
+EXPOSE 8443
+
+ENTRYPOINT ["/entrypoint.sh"]

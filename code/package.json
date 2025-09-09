@@ -1,0 +1,26 @@
+{
+  "name": "gost-multiplexer-test",
+  "version": "1.0.0",
+  "description": "Test application for GOST connection multiplexer",
+  "main": "test-app.js",
+  "scripts": {
+    "test": "node test-app.js",
+    "monitor": "bash monitor.sh",
+    "start": "docker-compose up -d",
+    "stop": "docker-compose down",
+    "logs": "docker-compose logs -f",
+    "restart": "docker-compose restart"
+  },
+  "dependencies": {
+    "https-proxy-agent": "^7.0.2",
+    "axios": "^1.6.0"
+  },
+  "devDependencies": {
+    "node-fetch": "^3.3.2"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "author": "",
+  "license": "MIT"
+}

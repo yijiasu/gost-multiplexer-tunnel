@@ -1,0 +1,72 @@
+services:
+  # HTTP proxy service for local apps
+  - name: http-proxy
+    addr: :8080
+    handler:
+      type: http
+      chain: server-chain
+    listener:
+      type: tcp
+
+chains:
+  - name: server-chain
+    hops:
+      - name: hop-0
+        nodes:
+          # Multiple nodes for connection pooling
+          - name: node-0
+            addr: ${GOST_SERVER_ADDR}
+            connector:
+              type: http
+              auth:
+                username: ${GOST_USER}
+                password: ${GOST_PASS}
+              metadata:
+                # Keep connections alive
+                keepAlive: true
+                # Connection timeout
+                timeout: 30s
+            dialer:
+              type: mtls  # Multiplexed TLS
+              metadata:
+                # SMUX multiplexing settings
+                mux.version: 2
+                mux.keepaliveDisabled: false
+                mux.keepaliveInterval: 10s
+                mux.keepaliveTimeout: 30s
+                mux.maxFrameSize: 32768
+                mux.maxReceiveBuffer: 4194304
+                mux.maxStreamBuffer: 65536
+                # Connection pool settings
+                maxIdleConns: 10  # Keep 10 idle connections
+                maxConnsPerHost: 10  # Maximum 10 connections to server
+                idleConnTimeout: 90s
+          # Additional nodes for redundancy
+          - name: node-1
+            addr: ${GOST_SERVER_ADDR}
+            connector:
+              type: http
+              auth:
+                username: ${GOST_USER}
+                password: ${GOST_PASS}
+              metadata:
+                keepAlive: true
+                timeout: 30s
+            dialer:
+              type: mtls
+              metadata:
+                mux.version: 2
+                mux.keepaliveDisabled: false
+                mux.keepaliveInterval: 10s
+                mux.keepaliveTimeout: 30s
+                mux.maxFrameSize: 32768
+                mux.maxReceiveBuffer: 4194304
+                mux.maxStreamBuffer: 65536
+                maxIdleConns: 10
+                maxConnsPerHost: 10
+                idleConnTimeout: 90s
+        # Load balancing strategy
+        selector:
+          strategy: round  # round-robin, random, fifo, hash
+          maxFails: 3
+          failTimeout: 30s
